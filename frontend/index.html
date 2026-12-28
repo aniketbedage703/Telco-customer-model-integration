@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Churn Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #18233a;
+      --muted: #738095;
+      --line: #e8ecf3;
+      --blue: #3159d8;
+      --blue-dark: #2448bd;
+      --green: #1d9d74;
+      --red: #d95b68;
+      --surface: #ffffff;
+      --canvas: #f4f6fa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", sans-serif;
+      color: var(--navy);
+      background:
+        radial-gradient(circle at 92% 8%, rgba(49, 89, 216, .07), transparent 24rem),
+        var(--canvas);
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      padding: 30px 22px;
+      background: #fff;
+      border-right: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 42px;
+      font-family: "Manrope", sans-serif;
+      font-weight: 800;
+      letter-spacing: -.3px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 8px 18px rgba(49, 89, 216, .22);
+    }
+
+    .brand-mark svg { width: 21px; height: 21px; }
+
+    .nav-label {
+      color: #a1aabc;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin: 0 10px 10px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      color: #7a8599;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .nav-item.active {
+      color: var(--blue);
+      background: #edf2ff;
+    }
+
+    .nav-item svg { width: 18px; height: 18px; }
+
+    main {
+      min-width: 0;
+      padding: 28px 38px 42px;
+    }
+
+    .topbar {
+      height: 48px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-family: "Manrope", sans-serif;
+      font-size: 26px;
+      line-height: 1.2;
+      letter-spacing: -.7px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #aeb6c4;
+      box-shadow: 0 0 0 3px #edf0f5;
+    }
+
+    .status.online .status-dot { background: var(--green); box-shadow: 0 0 0 3px #e7f5ef; }
+    .status.offline .status-dot { background: var(--red); box-shadow: 0 0 0 3px #fbeaec; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(430px, 1.55fr) minmax(300px, .85fr);
+      gap: 22px;
+      max-width: 1180px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 12px 34px rgba(31, 45, 76, .055);
+    }
+
+    .form-card { padding: 28px; }
+
+    .card-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .card-heading h2 {
+      margin: 0;
+      font-family: "Manrope", sans-serif;
+      font-size: 17px;
+      letter-spacing: -.2px;
+    }
+
+    .step {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      color: var(--blue);
+      background: #edf2ff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #536079;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .input-wrap { position: relative; }
+
+    input, select {
+      width: 100%;
+      height: 48px;
+      border: 1px solid #dde3ed;
+      border-radius: 9px;
+      outline: none;
+      background: #fbfcfe;
+      color: var(--navy);
+      font: 600 14px "DM Sans", sans-serif;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+
+    input { padding: 0 14px; }
+    select { padding: 0 42px 0 14px; appearance: none; }
+
+    input:focus, select:focus {
+      border-color: #8198e7;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(49, 89, 216, .09);
+    }
+
+    .select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 16px;
+      top: 20px;
+      width: 7px;
+      height: 7px;
+      border-right: 2px solid #8b96aa;
+      border-bottom: 2px solid #8b96aa;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+
+    .optional {
+      float: right;
+      color: #abb3c2;
+      font-weight: 500;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    button {
+      height: 46px;
+      border: 0;
+      border-radius: 9px;
+      font: 700 13px "DM Sans", sans-serif;
+      cursor: pointer;
+    }
+
+    .reset-button {
+      padding: 0 18px;
+      color: #69758a;
+      background: #f1f3f7;
+    }
+
+    .predict-button {
+      min-width: 150px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 8px 18px rgba(49, 89, 216, .18);
+    }
+
+    .predict-button:hover { background: var(--blue-dark); }
+    .predict-button:disabled { cursor: wait; opacity: .72; }
+    .predict-button svg { width: 16px; height: 16px; }
+
+    .result-card {
+      min-height: 390px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .result-card .card-heading { margin-bottom: 10px; }
+
+    .result-empty {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      color: #9aa6ba;
+      background: #f2f4f8;
+    }
+
+    .empty-icon svg { width: 29px; height: 29px; }
+    .result-empty p { margin: 0; color: #929daf; font-size: 13px; }
+
+    .result-content { display: none; flex: 1; flex-direction: column; }
+    .result-content.visible { display: flex; }
+
+    .gauge {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      display: grid;
+      place-items: center;
+      margin: 18px auto 20px;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent) var(--score), #edf0f5 0);
+    }
+
+    .gauge::before {
+      content: "";
+      position: absolute;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px #f1f3f7;
+    }
+
+    .gauge-value {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .gauge-value strong {
+      display: block;
+      font-family: "Manrope", sans-serif;
+      font-size: 34px;
+      letter-spacing: -1.5px;
+    }
+
+    .gauge-value span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .prediction {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: #f7f8fb;
+    }
+
+    .prediction span { color: var(--muted); font-size: 12px; }
+    .prediction strong { font-size: 14px; }
+    .prediction strong.yes { color: var(--red); }
+    .prediction strong.no { color: var(--green); }
+
+    .error-message {
+      margin: auto 0;
+      padding: 14px;
+      border: 1px solid #f2ccd1;
+      border-radius: 9px;
+      color: #a94853;
+      background: #fff7f8;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 74px minmax(0, 1fr); }
+      .sidebar { padding: 24px 14px; }
+      .brand { justify-content: center; }
+      .brand-name, .nav-label, .nav-item span { display: none; }
+      .nav-item { justify-content: center; padding: 0; }
+      main { padding: 24px; }
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .shell { display: block; }
+      .sidebar { display: none; }
+      main { padding: 18px 14px 28px; }
+      .topbar { margin-bottom: 14px; }
+      .topbar h1 { font-size: 21px; }
+      .form-card, .result-card { padding: 20px; }
+      .form-grid { grid-template-columns: 1fr; gap: 16px; }
+      .field.full { grid-column: auto; }
+      .actions { justify-content: stretch; }
+      .actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 17V9m5 8V5m5 12v-6m5 6V3"/>
+          </svg>
+        </div>
+        <span class="brand-name">ChurnIQ</span>
+      </div>
+      <p class="nav-label">Workspace</p>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="7" height="7" rx="2"/>
+          <rect x="14" y="3" width="7" height="7" rx="2"/>
+          <rect x="3" y="14" width="7" height="7" rx="2"/>
+          <rect x="14" y="14" width="7" height="7" rx="2"/>
+        </svg>
+        <span>Prediction</span>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <h1>Customer Churn</h1>
+        <div id="apiStatus" class="status" title="Checking API">
+          <span class="status-dot"></span>
+          <span id="statusText">Checking API</span>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <form id="predict" class="card form-card">
+          <div class="card-heading">
+            <h2>Customer profile</h2>
+            <span class="step">01</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="tenure">Tenure</label>
+              <div class="input-wrap">
+                <input id="tenure" name="tenure" type="number" min="0" value="24" required>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="MonthlyCharges">Monthly charges</label>
+              <div class="input-wrap">
+                <input id="MonthlyCharges" name="MonthlyCharges" type="number" min="0" step="any" value="70.50" required>
+              </div>
+            </div>
+
+            <div class="field full">
+              <label for="TotalCharges">Total charges <span class="optional">Optional</span></label>
+              <div class="input-wrap">
+                <input id="TotalCharges" name="TotalCharges" type="number" min="0" step="any" value="141.00">
+              </div>
+            </div>
+
+            <div class="field full">
+              <label for="Contract">Contract type</label>
+              <div class="input-wrap select-wrap">
+                <select id="Contract" name="Contract">
+                  <option>Month-to-month</option>
+                  <option>One year</option>
+                  <option>Two year</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="reset" class="reset-button">Reset</button>
+            <button type="submit" class="predict-button" id="predictButton">
+              <span>Run prediction</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <aside class="card result-card" aria-live="polite">
+          <div class="card-heading">
+            <h2>Prediction</h2>
+            <span class="step">02</span>
+          </div>
+
+          <div id="resultEmpty" class="result-empty">
+            <div>
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/>
+                </svg>
+              </div>
+              <p>Complete the profile<br>to generate a prediction</p>
+            </div>
+          </div>
+
+          <div id="resultContent" class="result-content">
+            <div id="gauge" class="gauge" style="--score: 0%; --accent: #1d9d74;">
+              <div class="gauge-value">
+                <strong id="probability">0%</strong>
+                <span>Probability</span>
+              </div>
+            </div>
+            <div class="prediction">
+              <span>Predicted outcome</span>
+              <strong id="predictionValue" class="no">No</strong>
+            </div>
+          </div>
+
+          <div id="errorMessage" class="error-message" hidden></div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = 'http://127.0.0.1:8000';
+    const form = document.querySelector('#predict');
+    const predictButton = document.querySelector('#predictButton');
+    const resultEmpty = document.querySelector('#resultEmpty');
+    const resultContent = document.querySelector('#resultContent');
+    const errorMessage = document.querySelector('#errorMessage');
+    const gauge = document.querySelector('#gauge');
+    const probability = document.querySelector('#probability');
+    const predictionValue = document.querySelector('#predictionValue');
+    const apiStatus = document.querySelector('#apiStatus');
+    const statusText = document.querySelector('#statusText');
+
+    async function checkHealth() {
+      try {
+        const response = await fetch(API_URL + '/health');
+        if (!response.ok) throw new Error();
+        apiStatus.className = 'status online';
+        statusText.textContent = 'API connected';
+      } catch {
+        apiStatus.className = 'status offline';
+        statusText.textContent = 'API unavailable';
+      }
+    }
+
+    form.addEventListener('reset', () => {
+      window.setTimeout(() => {
+        resultEmpty.style.display = 'grid';
+        resultContent.classList.remove('visible');
+        errorMessage.hidden = true;
+      });
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const fields = new FormData(form);
+      const total = fields.get('TotalCharges');
+      predictButton.disabled = true;
+      predictButton.querySelector('span').textContent = 'Predicting…';
+      resultEmpty.style.display = 'none';
+      resultContent.classList.remove('visible');
+      errorMessage.hidden = true;
+
+      try {
+        const response = await fetch(API_URL + '/predict', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            tenure: Number(fields.get('tenure')),
+            MonthlyCharges: Number(fields.get('MonthlyCharges')),
+            TotalCharges: total === '' ? null : Number(total),
+            Contract: fields.get('Contract')
+          })
+        });
+        if (!response.ok) throw new Error('The prediction service returned HTTP ' + response.status);
+
+        const data = await response.json();
+        const score = data.churn_probability * 100;
+        const isChurn = data.prediction === 'Yes';
+
+        gauge.style.setProperty('--score', score.toFixed(1) + '%');
+        gauge.style.setProperty('--accent', isChurn ? '#d95b68' : '#1d9d74');
+        probability.textContent = score.toFixed(1) + '%';
+        predictionValue.textContent = data.prediction;
+        predictionValue.className = isChurn ? 'yes' : 'no';
+        resultContent.classList.add('visible');
+      } catch (error) {
+        resultEmpty.style.display = 'none';
+        errorMessage.textContent = 'Prediction unavailable. ' + error.message;
+        errorMessage.hidden = false;
+      } finally {
+        predictButton.disabled = false;
+        predictButton.querySelector('span').textContent = 'Run prediction';
+        checkHealth();
+      }
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>

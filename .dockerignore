@@ -1,0 +1,5 @@
+.venv/
+_pycache__/
+.git/
+.DS368_Store
+*.db
